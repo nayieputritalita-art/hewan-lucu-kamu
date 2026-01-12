@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberPet - Tamagotchi Virtual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-color: #1a1a2e;
+            color: #fff;
+            touch-action: manipulation;
+        }
+
+        .pixel-border {
+            border: 4px solid #fff;
+            box-shadow: 8px 8px 0px #000;
+        }
+
+        .status-bar {
+            height: 12px;
+            transition: width 0.3s ease-in-out;
+        }
+
+        .pet-bounce {
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        .btn-pixel {
+            position: relative;
+            display: inline-block;
+            padding: 10px;
+            background: #4e4eeb;
+            box-shadow: 4px 4px 0px #2a2a8a;
+            transition: all 0.1s;
+        }
+
+        .btn-pixel:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #2a2a8a;
+        }
+
+        .bg-crt {
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="game-container" class="w-full max-w-md bg-purple-900 p-6 pixel-border relative overflow-hidden">
+        <div class="bg-crt absolute inset-0 pointer-events-none opacity-30"></div>
+
+        <!-- Header Status -->
+        <div class="grid grid-cols-1 gap-4 mb-8 relative z-10">
+            <div>
+                <div class="flex justify-between text-[10px] mb-1">
+                    <span>LAPAR</span>
+                    <span id="hunger-val">100%</span>
+                </div>
+                <div class="w-full bg-gray-800 border-2 border-white">
+                    <div id="hunger-bar" class="status-bar bg-orange-500" style="width: 100%"></div>
+                </div>
+            </div>
+            <div>
+                <div class="flex justify-between text-[10px] mb-1">
+                    <span>SENANG</span>
+                    <span id="happiness-val">100%</span>
+                </div>
+                <div class="w-full bg-gray-800 border-2 border-white">
+                    <div id="happiness-bar" class="status-bar bg-pink-500" style="width: 100%"></div>
+                </div>
+            </div>
+            <div>
+                <div class="flex justify-between text-[10px] mb-1">
+                    <span>ENERGI</span>
+                    <span id="energy-val">100%</span>
+                </div>
+                <div class="w-full bg-gray-800 border-2 border-white">
+                    <div id="energy-bar" class="status-bar bg-cyan-400" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Layar Hewan -->
+        <div class="bg-emerald-200 border-4 border-black h-56 flex flex-col items-center justify-center relative rounded-sm mb-8 overflow-hidden">
+            <div id="pet-container" class="pet-bounce">
+                <!-- Karakter SVG dinamis -->
+                <svg id="pet-svg" width="100" height="100" viewBox="0 0 100 100">
+                    <rect x="20" y="20" width="60" height="60" fill="#4ade80" stroke="black" stroke-width="3"/>
+                    <rect id="eye-left" x="35" y="40" width="8" height="8" fill="black"/>
+                    <rect id="eye-right" x="55" y="40" width="8" height="8" fill="black"/>
+                    <rect id="mouth" x="40" y="65" width="20" height="4" fill="black"/>
+                </svg>
+            </div>
+            <div id="status-text" class="absolute bottom-4 text-black text-[8px] text-center px-2 font-bold">
+                HALO! SAYA LAPAR..
+            </div>
+            <div id="sleep-overlay" class="absolute inset-0 bg-indigo-900/60 flex items-center justify-center opacity-0 transition-opacity pointer-events-none">
+                <span class="text-white text-xl">Zzz...</span>
+            </div>
+        </div>
+
+        <!-- Kontrol Utama -->
+        <div class="grid grid-cols-2 gap-4 relative z-10">
+            <button onclick="feedPet()" class="btn-pixel text-[10px] py-3 rounded-sm">MAKAN 🍎</button>
+            <button onclick="playWithPet()" class="btn-pixel text-[10px] py-3 rounded-sm bg-pink-600 shadow-[#8a2a4a]">MAIN 🎾</button>
+            <button onclick="toggleSleep()" id="sleep-btn" class="btn-pixel text-[10px] py-3 rounded-sm bg-cyan-600 shadow-[#2a8a8a]">TIDUR 🌙</button>
+            <button onclick="resetGame()" class="btn-pixel text-[10px] py-3 rounded-sm bg-slate-600 shadow-slate-800">RESET 🔄</button>
+        </div>
+
+        <div class="mt-6 text-[8px] text-center text-purple-300 opacity-70">
+            GITHUB: YOUR-USERNAME/CYBERPET
+        </div>
+    </div>
+
+    <!-- Modal Game Over -->
+    <div id="game-over" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-6 text-center">
+        <div>
+            <h2 class="text-red-500 text-2xl mb-4">GAME OVER!</h2>
+            <p id="death-reason" class="text-xs mb-8">HEWAN ANDA PERGI KARENA TERLALU LAPAR...</p>
+            <button onclick="resetGame()" class="btn-pixel text-sm">COBA LAGI</button>
+        </div>
+    </div>
+
+    <script>
+        // State awal
+        let stats = {
+            hunger: 100,
+            happiness: 100,
+            energy: 100
+        };
+
+        let isSleeping = false;
+        let gameActive = true;
+
+        // Element selection
+        const hungerBar = document.getElementById('hunger-bar');
+        const happinessBar = document.getElementById('happiness-bar');
+        const energyBar = document.getElementById('energy-bar');
+        const statusText = document.getElementById('status-text');
+        const mouth = document.getElementById('mouth');
+        const sleepOverlay = document.getElementById('sleep-overlay');
+
+        // Loop Game Utama (Pengurangan status otomatis)
+        const gameLoop = setInterval(() => {
+            if (!gameActive) return;
+
+            if (isSleeping) {
+                stats.energy = Math.min(100, stats.energy + 5);
+                stats.hunger = Math.max(0, stats.hunger - 1);
+                statusText.innerText = "SEDANG TIDUR NYENYAK...";
+                if (stats.energy >= 100) toggleSleep();
+            } else {
+                stats.hunger = Math.max(0, stats.hunger - 1.5);
+                stats.happiness = Math.max(0, stats.happiness - 1);
+                stats.energy = Math.max(0, stats.energy - 0.5);
+                updateMessage();
+            }
+
+            updateUI();
+            checkGameOver();
+        }, 3000);
+
+        function updateUI() {
+            // Update Bars
+            hungerBar.style.width = stats.hunger + '%';
+            happinessBar.style.width = stats.happiness + '%';
+            energyBar.style.width = stats.energy + '%';
+
+            // Update Text
+            document.getElementById('hunger-val').innerText = Math.round(stats.hunger) + '%';
+            document.getElementById('happiness-val').innerText = Math.round(stats.happiness) + '%';
+            document.getElementById('energy-val').innerText = Math.round(stats.energy) + '%';
+
+            // Ekspresi Wajah
+            if (stats.hunger < 30 || stats.happiness < 30) {
+                mouth.setAttribute('height', '8');
+                mouth.setAttribute('y', '62');
+                document.getElementById('pet-svg').querySelector('rect').setAttribute('fill', '#f87171'); // Merah
+            } else {
+                mouth.setAttribute('height', '4');
+                mouth.setAttribute('y', '65');
+                document.getElementById('pet-svg').querySelector('rect').setAttribute('fill', '#4ade80'); // Hijau
+            }
+        }
+
+        function updateMessage() {
+            if (stats.hunger < 20) statusText.innerText = "SAYA SANGAT LAPAR!!";
+            else if (stats.happiness < 30) statusText.innerText = "SAYA MERASA KESEPIAN..";
+            else if (stats.energy < 20) statusText.innerText = "SAYA SANGAT MENGANTUK..";
+            else statusText.innerText = "SAYA MERASA BAIK HARI INI!";
+        }
+
+        function feedPet() {
+            if (!gameActive || isSleeping) return;
+            stats.hunger = Math.min(100, stats.hunger + 20);
+            statusText.innerText = "NYAM NYAM! TERIMA KASIH!";
+            updateUI();
+        }
+
+        function playWithPet() {
+            if (!gameActive || isSleeping) return;
+            if (stats.energy < 15) {
+                statusText.innerText = "SAYA TERLALU LELAH BERMAIN..";
+                return;
+            }
+            stats.happiness = Math.min(100, stats.happiness + 25);
+            stats.energy = Math.max(0, stats.energy - 15);
+            statusText.innerText = "WEEEEE! SERU SEKALI!";
+            updateUI();
+        }
+
+        function toggleSleep() {
+            if (!gameActive) return;
+            isSleeping = !isSleeping;
+            const btn = document.getElementById('sleep-btn');
+            
+            if (isSleeping) {
+                sleepOverlay.classList.replace('opacity-0', 'opacity-100');
+                btn.innerText = "BANGUN ☀️";
+            } else {
+                sleepOverlay.classList.replace('opacity-100', 'opacity-0');
+                btn.innerText = "TIDUR 🌙";
+                statusText.innerText = "HOAAM! SAYA SUDAH BANGUN.";
+            }
+        }
+
+        function checkGameOver() {
+            if (stats.hunger <= 0 || stats.happiness <= 0 || stats.energy <= 0) {
+                gameActive = false;
+                document.getElementById('game-over').classList.remove('hidden');
+                
+                let reason = "";
+                if (stats.hunger <= 0) reason = "HEWAN ANDA PERGI MENCARI MAKAN DI TEMPAT LAIN...";
+                else if (stats.happiness <= 0) reason = "HEWAN ANDA PERGI KARENA TERLALU SEDIH...";
+                else reason = "HEWAN ANDA PINGSAN KARENA KELELAHAN...";
+                
+                document.getElementById('death-reason').innerText = reason;
+            }
+        }
+
+        function resetGame() {
+            stats = { hunger: 100, happiness: 100, energy: 100 };
+            isSleeping = false;
+            gameActive = true;
+            document.getElementById('game-over').classList.add('hidden');
+            document.getElementById('sleep-overlay').classList.replace('opacity-100', 'opacity-0');
+            document.getElementById('sleep-btn').innerText = "TIDUR 🌙";
+            updateUI();
+        }
+
+        // Jalankan UI pertama kali
+        updateUI();
+    </script>
+</body>
+</html>
